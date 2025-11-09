@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web3 Smart Contract Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .contract-section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .contract-title {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        .input-group {
+            margin: 10px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            max-width: 400px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+            padding: 10px 20px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .error {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .success {
+            background-color: #27ae60;
+            color: white;
+        }
+        .warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        .network-info {
+            background-color: #34495e;
+            color: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Web3 Smart Contract Dashboard</h1>
+        
+        <div class="network-info">
+            <h3>Network Information</h3>
+            <div id="networkInfo">Connecting to network...</div>
+        </div>
+
+        <div class="contract-section">
+            <div class="contract-title">🔗 Connect Wallet</div>
+            <div class="input-group">
+                <button onclick="connectWallet()">Connect MetaMask</button>
+                <button onclick="connectWalletConnect()">Connect WalletConnect</button>
+            </div>
+            <div id="walletInfo" class="result"></div>
+        </div>
+
+        <div class="contract-section">
+            <div class="contract-title">🪙 AdvancedToken Contract</div>
+            <div class="input-group">
+                <label>Contract Address:</label>
+                <input type="text" id="tokenAddress" placeholder="0x...">
+                <button onclick="loadTokenContract()">Load Contract</button>
+            </div>
+            
+            <div class="input-group">
+                <label>Check Balance:</label>
+                <input type="text" id="tokenBalanceAddress" placeholder="0x...">
+                <button onclick="checkTokenBalance()">Check Balance</button>
+            </div>
+            
+            <div class="input-group">
+                <label>Transfer Tokens:</label>
+                <input type="text" id="transferTo" placeholder="To address">
+                <input type="number" id="transferAmount" placeholder="Amount">
+                <button onclick="transferTokens()">Transfer</button>
+            </div>
+            
+            <div id="tokenResult" class="result"></div>
+        </div>
+
+        <div class="contract-section">
+            <div class="contract-title">🎨 AdvancedNFT Contract</div>
+            <div class="input-group">
+                <label>Contract Address:</label>
+                <input type="text" id="nftAddress" placeholder="0x...">
+                <button onclick="loadNFTContract()">Load Contract</button>
+            </div>
+            
+            <div class="input-group">
+                <label>Check NFT Balance:</label>
+                <input type="text" id="nftBalanceAddress" placeholder="0x...">
+                <button onclick="checkNFTBalance()">Check Balance</button>
+            </div>
+            
+            <div class="input-group">
+                <label>Mint NFT:</label>
+                <input type="text" id="mintTo" placeholder="To address">
+                <input type="number" id="mintQuantity" placeholder="Quantity" value="1">
+                <button onclick="mintNFT()">Mint NFT</button>
+            </div>
+            
+            <div id="nftResult" class="result"></div>
+        </div>
+
+        <div class="contract-section">
+            <div class="contract-title">🏪 NFTMarketplace Contract</div>
+            <div class="input-group">
+                <label>Contract Address:</label>
+                <input type="text" id="marketplaceAddress" placeholder="0x...">
+                <button onclick="loadMarketplaceContract()">Load Contract</button>
+            </div>
+            
+            <div class="input-group">
+                <label>List NFT for Sale:</label>
+                <input type="text" id="listNFTContract" placeholder="NFT Contract Address">
+                <input type="number" id="listTokenId" placeholder="Token ID">
+                <input type="number" id="listPrice" placeholder="Price (ETH)">
+                <button onclick="listNFT()">List for Sale</button>
+            </div>
+            
+            <div class="input-group">
+                <label>Buy NFT:</label>
+                <input type="number" id="buyListingId" placeholder="Listing ID">
+                <button onclick="buyNFT()">Buy NFT</button>
+            </div>
+            
+            <div id="marketplaceResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        let web3;
+        let accounts = [];
+        let tokenContract;
+        let nftContract;
+        let marketplaceContract;
+
+        // Contract ABIs (simplified versions)
+        const tokenABI = [
+            {
+                "inputs": [{"name": "account", "type": "address"}],
+                "name": "balanceOf",
+                "outputs": [{"name": "", "type": "uint256"}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {"name": "to", "type": "address"},
+                    {"name": "amount", "type": "uint256"}
+                ],
+                "name": "transfer",
+                "outputs": [{"name": "", "type": "bool"}],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            }
+        ];
+
+        const nftABI = [
+            {
+                "inputs": [{"name": "owner", "type": "address"}],
+                "name": "balanceOf",
+                "outputs": [{"name": "", "type": "uint256"}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {"name": "to", "type": "address"},
+                    {"name": "quantity", "type": "uint256"}
+                ],
+                "name": "ownerMint",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            }
+        ];
+
+        const marketplaceABI = [
+            {
+                "inputs": [
+                    {"name": "nftContract", "type": "address"},
+                    {"name": "tokenId", "type": "uint256"},
+                    {"name": "price", "type": "uint256"},
+                    {"name": "paymentToken", "type": "address"}
+                ],
+                "name": "listNFT",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [{"name": "listingId", "type": "uint256"}],
+                "name": "buyNFT",
+                "outputs": [],
+                "stateMutability": "payable",
+                "type": "function"
+            }
+        ];
+
+        async function initWeb3() {
+            if (window.ethereum) {
+                web3 = new Web3(window.ethereum);
+                try {
+                    await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    accounts = await web3.eth.getAccounts();
+                    updateNetworkInfo();
+                } catch (error) {
+                    console.error('User denied account access');
+                }
+            } else {
+                showResult('walletInfo', 'MetaMask not detected. Please install MetaMask.', 'error');
+            }
+        }
+
+        async function connectWallet() {
+            if (window.ethereum) {
+                try {
+                    accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    web3 = new Web3(window.ethereum);
+                    showResult('walletInfo', `Connected: ${accounts[0]}`, 'success');
+                    updateNetworkInfo();
+                } catch (error) {
+                    showResult('walletInfo', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('walletInfo', 'MetaMask not detected', 'error');
+            }
+        }
+
+        async function updateNetworkInfo() {
+            if (web3) {
+                try {
+                    const networkId = await web3.eth.net.getId();
+                    const networkName = getNetworkName(networkId);
+                    const balance = await web3.eth.getBalance(accounts[0]);
+                    const balanceEth = web3.utils.fromWei(balance, 'ether');
+                    
+                    document.getElementById('networkInfo').innerHTML = `
+                        <strong>Network:</strong> ${networkName} (ID: ${networkId})<br>
+                        <strong>Account:</strong> ${accounts[0]}<br>
+                        <strong>Balance:</strong> ${parseFloat(balanceEth).toFixed(4)} ETH
+                    `;
+                } catch (error) {
+                    document.getElementById('networkInfo').innerHTML = `Error: ${error.message}`;
+                }
+            }
+        }
+
+        function getNetworkName(networkId) {
+            const networks = {
+                1: 'Ethereum Mainnet',
+                5: 'Goerli Testnet',
+                11155111: 'Sepolia Testnet',
+                137: 'Polygon',
+                56: 'BSC'
+            };
+            return networks[networkId] || `Unknown Network (${networkId})`;
+        }
+
+        function loadTokenContract() {
+            const address = document.getElementById('tokenAddress').value;
+            if (address && web3) {
+                tokenContract = new web3.eth.Contract(tokenABI, address);
+                showResult('tokenResult', `Token contract loaded: ${address}`, 'success');
+            } else {
+                showResult('tokenResult', 'Please enter contract address and connect wallet', 'error');
+            }
+        }
+
+        async function checkTokenBalance() {
+            const address = document.getElementById('tokenBalanceAddress').value;
+            if (tokenContract && address) {
+                try {
+                    const balance = await tokenContract.methods.balanceOf(address).call();
+                    showResult('tokenResult', `Balance: ${web3.utils.fromWei(balance, 'ether')} tokens`, 'success');
+                } catch (error) {
+                    showResult('tokenResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('tokenResult', 'Please load contract and enter address', 'error');
+            }
+        }
+
+        async function transferTokens() {
+            const to = document.getElementById('transferTo').value;
+            const amount = document.getElementById('transferAmount').value;
+            
+            if (tokenContract && to && amount) {
+                try {
+                    const amountWei = web3.utils.toWei(amount, 'ether');
+                    const tx = await tokenContract.methods.transfer(to, amountWei).send({
+                        from: accounts[0]
+                    });
+                    showResult('tokenResult', `Transfer successful: ${tx.transactionHash}`, 'success');
+                } catch (error) {
+                    showResult('tokenResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('tokenResult', 'Please fill all fields', 'error');
+            }
+        }
+
+        function loadNFTContract() {
+            const address = document.getElementById('nftAddress').value;
+            if (address && web3) {
+                nftContract = new web3.eth.Contract(nftABI, address);
+                showResult('nftResult', `NFT contract loaded: ${address}`, 'success');
+            } else {
+                showResult('nftResult', 'Please enter contract address and connect wallet', 'error');
+            }
+        }
+
+        async function checkNFTBalance() {
+            const address = document.getElementById('nftBalanceAddress').value;
+            if (nftContract && address) {
+                try {
+                    const balance = await nftContract.methods.balanceOf(address).call();
+                    showResult('nftResult', `NFT Balance: ${balance}`, 'success');
+                } catch (error) {
+                    showResult('nftResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('nftResult', 'Please load contract and enter address', 'error');
+            }
+        }
+
+        async function mintNFT() {
+            const to = document.getElementById('mintTo').value;
+            const quantity = document.getElementById('mintQuantity').value;
+            
+            if (nftContract && to && quantity) {
+                try {
+                    const tx = await nftContract.methods.ownerMint(to, quantity).send({
+                        from: accounts[0]
+                    });
+                    showResult('nftResult', `Mint successful: ${tx.transactionHash}`, 'success');
+                } catch (error) {
+                    showResult('nftResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('nftResult', 'Please fill all fields', 'error');
+            }
+        }
+
+        function loadMarketplaceContract() {
+            const address = document.getElementById('marketplaceAddress').value;
+            if (address && web3) {
+                marketplaceContract = new web3.eth.Contract(marketplaceABI, address);
+                showResult('marketplaceResult', `Marketplace contract loaded: ${address}`, 'success');
+            } else {
+                showResult('marketplaceResult', 'Please enter contract address and connect wallet', 'error');
+            }
+        }
+
+        async function listNFT() {
+            const nftContract = document.getElementById('listNFTContract').value;
+            const tokenId = document.getElementById('listTokenId').value;
+            const price = document.getElementById('listPrice').value;
+            
+            if (marketplaceContract && nftContract && tokenId && price) {
+                try {
+                    const priceWei = web3.utils.toWei(price, 'ether');
+                    const tx = await marketplaceContract.methods.listNFT(
+                        nftContract, 
+                        tokenId, 
+                        priceWei, 
+                        '0x0000000000000000000000000000000000000000' // ETH
+                    ).send({
+                        from: accounts[0]
+                    });
+                    showResult('marketplaceResult', `NFT listed: ${tx.transactionHash}`, 'success');
+                } catch (error) {
+                    showResult('marketplaceResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('marketplaceResult', 'Please fill all fields', 'error');
+            }
+        }
+
+        async function buyNFT() {
+            const listingId = document.getElementById('buyListingId').value;
+            
+            if (marketplaceContract && listingId) {
+                try {
+                    const tx = await marketplaceContract.methods.buyNFT(listingId).send({
+                        from: accounts[0],
+                        value: web3.utils.toWei('0.1', 'ether') // Adjust as needed
+                    });
+                    showResult('marketplaceResult', `NFT purchased: ${tx.transactionHash}`, 'success');
+                } catch (error) {
+                    showResult('marketplaceResult', `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showResult('marketplaceResult', 'Please enter listing ID', 'error');
+            }
+        }
+
+        function showResult(elementId, message, type = '') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${type}`;
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', initWeb3);
+    </script>
+</body>
+</html>
+
+
+
+
